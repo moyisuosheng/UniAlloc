@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration monitorInterval="180">
+    <properties>
+        <property name="projectName">rms-system-service</property>
+        <property name="logDir">/logs/${projectName}/}</property>
+        <property name="PATTERN">[${projectName}] %date{YYYY-MM-dd HH:mm:ss,SSS} %level [%thread][%file:%line] -
+            %msg%n%throwable
+        </property>
+        <property name="remotePort">5044</property>
+        <!-- Spring 参数缺失时的默认值，避免 Socket 初始化失败 -->
+        <property name="remoteIp" value="${spring:remote.ip:-127.0.0.1}"/>
+    </properties>
+    <Appenders>
+        <Console name="Console" target="SYSTEM_OUT">
+            <PatternLayout pattern="${PATTERN}"/>
+        </Console>
+
+        <Socket name="Socket" host="${remoteIp}" port="${remotePort}" protocol="TCP">
+            <PatternLayout pattern="%d{yyyy.MM.dd 'at' HH:mm:ss z} %-5level %class{36} %M() @%L - %msg%n"/>
+        </Socket>
+
+        <RollingFile name="ErrorAppender" fileName="${logDir}/${projectName}_error.log"
+                     filePattern="${logDir}/$${date:yyyy-MM-dd}/${projectName}_error.%d{yyyy-MM-dd-HH}.log"
+                     append="true">
+            <PatternLayout pattern="${PATTERN}"/>
+            <ThresholdFilter level="ERROR" onMatch="ACCEPT" onMismatch="DENY"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+            </Policies>
+            <!-- 限制日志文件数量，避免磁盘占满 -->
+            <DefaultRolloverStrategy max="7"/>
+        </RollingFile>
+
+        <RollingFile name="DebugAppender" fileName="${logDir}/${projectName}_info.log"
+                     filePattern="${logDir}/$${date:yyyy-MM-dd}/${projectName}_info.%d{yyyy-MM-dd-HH}.log"
+                     append="true">
+            <PatternLayout pattern="${PATTERN}"/>
+            <ThresholdFilter level="INFO" onMatch="ACCEPT" onMismatch="DENY"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1" modulate="true"/>
+            </Policies>
+            <DefaultRolloverStrategy max="7"/>
+        </RollingFile>
+
+        <!-- 异步日志优化：增加缓冲区大小 -->
+        <Async name="AsyncAppender" includeLocation="true" bufferSize="1024">
+            <AppenderRef ref="ErrorAppender"/>
+            <AppenderRef ref="DebugAppender"/>
+        </Async>
+    </Appenders>
+
+    <Loggers>
+        <!-- 过滤第三方框架冗余日志 -->
+        <logger name="org.springframework" level="INFO"/>
+        <logger name="org.mybatis" level="INFO"/>
+        <logger name="springfox" level="INFO"/>
+        <logger name="org.apache.http" level="INFO"/>
+        <logger name="com.netflix.discovery" level="INFO"/>
+        <logger name="RocketmqCommon" level="INFO"/>
+        <logger name="RocketmqRemoting" level="INFO"/>
+        <logger name="RocketmqClient" level="WARN"/>
+        <logger name="org.dromara.hmily" level="WARN"/>
+        <logger name="org.dromara.hmily.lottery" level="WARN"/>
+        <logger name="org.dromara.hmily.bonuspoint" level="WARN"/>
+
+        <!-- 核心：覆盖 Nacos 客户端日志配置，消除 No Root logger 警告 -->
+        <Logger name="com.alibaba.nacos.client.logging" level="INFO" additivity="false">
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="AsyncAppender"/>
+        </Logger>
+        <!-- 屏蔽 Nacos 内部 Log4j 插件扫描警告 -->
+        <Logger name="org.apache.logging.log4j.core.config.plugins" level="ERROR" additivity="false">
+            <AppenderRef ref="Console"/>
+        </Logger>
+        <!-- 降低 Nacos 配置客户端冗余日志级别 -->
+        <Logger name="com.alibaba.nacos.client.config.ClientWorker" level="WARN" additivity="false">
+            <AppenderRef ref="Console"/>
+        </Logger>
+        <!-- 降低 Nacos 配置刷新日志级别 -->
+        <!--        <Logger name="com.alibaba.nacos.client.config.impl.ClientWorker" level="WARN"/>-->
+        <!-- 根日志器：移除无效的 FILE 引用 -->
+        <Root level="INFO" includeLocation="true">
+            <AppenderRef ref="AsyncAppender"/>
+            <AppenderRef ref="Console"/>
+            <AppenderRef ref="Socket"/>
+        </Root>
+    </Loggers>
+</Configuration>

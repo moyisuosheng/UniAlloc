@@ -1,0 +1,80 @@
+package com.myss.commons.model.vo.system;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import lombok.Data;
+
+import java.util.Date;
+
+/**
+ * 用户信息
+ */
+@Schema(name = "用户信息Vo")
+@Data
+public class UserVo {
+
+    /**
+     * 主键
+     */
+    private Long id;
+
+    /**
+     * 电话
+     */
+    private String phone;
+
+    /**
+     * 密码
+     */
+    private String password;
+
+    /**
+     * 名字
+     */
+    private String name;
+
+    /**
+     * 公司 ID
+     */
+    private Long companyId;
+
+    /**
+     * 公司名称
+     */
+    private String companyName;
+
+    /**
+     * 用户图片
+     */
+    private String userPic;
+
+    /**
+     * 用户类型
+     */
+    private String usertype;
+
+    /**
+     * 生日
+     */
+    private Date birthday;
+
+    /**
+     * 性别
+     */
+    private String gender;
+
+    /**
+     * 状态
+     */
+    private Integer status;
+
+    /**
+     * 介绍
+     */
+    private String intro;
+
+    /**
+     * 创建日期
+     */
+    private Date createDate;
+
+}
